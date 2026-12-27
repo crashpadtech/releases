@@ -6,6 +6,8 @@
 
 This is the official public distribution repository. It contains installation files and release information, not the application development source. CrashPad Events is licensed commercial software; public downloads do not bypass licensing.
 
+Published by **CrashPad Technology and Services LLC**. Before activation, review the [Terms & Conditions](https://events.crashpad.tech/terms/) and [Privacy Policy](https://events.crashpad.tech/privacy/). An authorized local administrator must accept the applicable terms before new trial enrollment or paid activation. Existing valid installations are not interrupted by the upgrade.
+
 ## Installation
 
 ### Requirements
@@ -96,4 +98,4 @@ To migrate an existing privately distributed Events deployment to the public ima
 
 ## Support
 
-Use [GitHub Issues](https://github.com/crashpadtech/releases/issues) for non-sensitive bugs and feature requests. Include the app version, symptoms, reproduction steps and redacted logs. For licensing questions, use your existing CrashPad licensing correspondence. Do not post license keys, personal data, secrets, private hostnames or unredacted backups publicly. See [SECURITY.md](../SECURITY.md) for security reports.
+Use [GitHub Issues](https://github.com/crashpadtech/releases/issues) for non-sensitive bugs and feature requests. Include the app version, symptoms, reproduction steps and redacted logs. For support, licensing, privacy, or security questions, contact [support@crashpad.tech](mailto:support@crashpad.tech). Do not post license keys, personal data, secrets, private hostnames or unredacted backups publicly. See [SECURITY.md](../SECURITY.md) for security reports.
