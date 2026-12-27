@@ -1,0 +1,90 @@
+name: Verify public install and publish release notes
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 5 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: public-distribution
+  cancel-in-progress: false
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Anonymous pull and fresh Compose installation
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No login and no registry secrets, even if the runner has default Docker config.
+          unset GH_TOKEN GITHUB_TOKEN
+          export DOCKER_CONFIG="$(mktemp -d)"
+          export IMAGE=ghcr.io/crashpadtech/crashpad-events:latest
+          export CONTAINER_NAME=events-public-smoke HOST_BIND_IP=127.0.0.1 HOST_PORT=18081 CONTAINER_PORT=18082 NPM_NETWORK=events-public-smoke PROXY_ALIAS=events-public-smoke
+          export COOKIE_SECURE=false SEED_DEMO=false
+          export ADMIN_PASSWORD="$(openssl rand -hex 24)" SESSION_SECRET="$(openssl rand -hex 32)" BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          trap 'docker compose -p events-public-smoke down -v; docker network rm "$NPM_NETWORK"; rm -rf "$DOCKER_CONFIG" "$RUNNER_TEMP/events-cookie"' EXIT
+          docker network create "$NPM_NETWORK"
+          # Use the actual shipped Compose file, with latest as default. No registry login.
+          docker compose -p events-public-smoke pull
+          version="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$IMAGE")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(printf '%s\n' 4.4.1 "$version" | sort -V | head -1)" == 4.4.1 ]]
+          docker pull --platform linux/amd64 "ghcr.io/crashpadtech/crashpad-events:$version"
+          [[ "$(docker image inspect -f '{{.Id}}' "$IMAGE")" == "$(docker image inspect -f '{{.Id}}' "ghcr.io/crashpadtech/crashpad-events:$version")" ]]
+          digest="$(docker image inspect -f '{{index .RepoDigests 0}}' "ghcr.io/crashpadtech/crashpad-events:$version")"
+          docker compose -p events-public-smoke up -d --no-build --pull never --wait --wait-timeout 90
+          base=http://127.0.0.1:18081
+          curl -fsS "$base/api/health" | jq -e --arg v "$version" '.ok and .version==$v' >/dev/null
+          curl -fsS "$base/" >/dev/null
+          for route in /api/settings /api/events; do
+            [[ "$(curl -s -o /dev/null -w '%{http_code}' "$base$route")" == 423 ]]
+          done
+          login() {
+            jq -cn --arg p "$ADMIN_PASSWORD" '{username:"admin",password:$p}' | curl -fsS -c "$RUNNER_TEMP/events-cookie" -H 'Content-Type: application/json' --data-binary @- "$base/api/login" >/dev/null
+            curl -fsS -b "$RUNNER_TEMP/events-cookie" "$base/api/session" | jq -er 'select(.role=="admin" and .license.allowed==false) | .license.installId'
+          }
+          identity="$(login)"
+          test -n "$identity"
+          docker compose -p events-public-smoke up -d --force-recreate --no-build --pull never --wait --wait-timeout 90
+          [[ "$(login)" == "$identity" ]]
+          [[ "$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER_NAME")" == healthy ]]
+          echo "PASS: anonymous latest and numbered pull, fresh install, health, login, mandatory activation lock, custom ports, and installation identity saved across recreation."
+          printf 'version=%s\ndigest=%s\n' "$version" "$digest" >> "$GITHUB_OUTPUT"
+  release:
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish verified stable release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.install.outputs.version }}
+          DIGEST: ${{ needs.install.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$DIGEST" =~ ^ghcr\.io/crashpadtech/crashpad-events@sha256:[0-9a-f]{64}$ ]]
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Public release already exists.'
+            exit 0
+          fi
+          {
+            printf 'Stable licensed CrashPad Events v%s, verified by a clean anonymous Docker Compose installation.\n\n' "$VERSION"
+            printf 'Image: `ghcr.io/crashpadtech/crashpad-events:%s`\n\nDigest: `%s`\n\n' "$VERSION" "$DIGEST"
+            echo 'See the [installation guide](https://github.com/crashpadtech/events-distribution#installation), [release notes](https://github.com/crashpadtech/events-distribution/blob/main/CHANGELOG.md) and [product site](https://events.crashpad.tech).'
+          } > "$RUNNER_TEMP/public-release.md"
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CrashPad Events v$VERSION" --notes-file "$RUNNER_TEMP/public-release.md" --latest
