@@ -1,0 +1,24 @@
+name: Bug report
+description: Report an issue with a CrashPad product or its distribution
+title: "[Product] "
+body:
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      options: [CrashPad Events, CrashPad Licensing, Release feed, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Product version
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps to reproduce and expected behavior
+      description: Do not include keys, email addresses, customer data, sensitive domains, secrets or unredacted backups.
+    validations:
+      required: true

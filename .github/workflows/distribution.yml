@@ -1,10 +1,11 @@
-name: Verify public install and publish release notes
+name: Verify Events public install and publish release notes
 on:
   push:
     branches: [main]
+    paths: ['events/**', 'public/v1/events.json', '.github/workflows/distribution.yml']
   workflow_dispatch:
   schedule:
-    - cron: '37 5 * * *'
+    - cron: '37 */6 * * *'
 permissions:
   contents: read
 concurrency:
@@ -22,6 +23,7 @@ jobs:
           persist-credentials: false
       - name: Anonymous pull and fresh Compose installation
         id: verify
+        working-directory: events
         shell: bash
         run: |
           set -euo pipefail
@@ -78,13 +80,23 @@ jobs:
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$DIGEST" =~ ^ghcr\.io/crashpadtech/crashpad-events@sha256:[0-9a-f]{64}$ ]]
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          # Preserve links from the first licensed distribution releases. The shared
+          # repository's canonical release tags are product-prefixed.
+          if [[ "$VERSION" == 4.4.1 ]]; then
+            if gh release view v4.4.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          fi
+          if [[ "$VERSION" == 4.4.2 ]]; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v4.4.2" >/dev/null 2>&1; then
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v4.4.2 -f sha="$GITHUB_SHA" >/dev/null
+            fi
+          fi
+          if gh release view "events-v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Public release already exists.'
             exit 0
           fi
           {
             printf 'Stable licensed CrashPad Events v%s, verified by a clean anonymous Docker Compose installation.\n\n' "$VERSION"
             printf 'Image: `ghcr.io/crashpadtech/crashpad-events:%s`\n\nDigest: `%s`\n\n' "$VERSION" "$DIGEST"
-            echo 'See the [installation guide](https://github.com/crashpadtech/events-distribution#installation), [release notes](https://github.com/crashpadtech/events-distribution/blob/main/CHANGELOG.md) and [product site](https://events.crashpad.tech).'
+            echo 'See the [installation guide](https://github.com/crashpadtech/releases/tree/main/events#installation), [release notes](https://github.com/crashpadtech/releases/blob/main/events/CHANGELOG.md) and [product site](https://events.crashpad.tech).'
           } > "$RUNNER_TEMP/public-release.md"
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CrashPad Events v$VERSION" --notes-file "$RUNNER_TEMP/public-release.md" --latest
+          gh release create "events-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CrashPad Events v$VERSION" --notes-file "$RUNNER_TEMP/public-release.md" --latest=false
