@@ -1,5 +1,9 @@
 # CrashPad Events public release notes
 
+## 4.4.3
+- Product website and System Health links now point to CrashPad Releases and product-prefixed release tags.
+- Verified licensed Docker distribution and centralized product version metadata.
+
 ## 4.4.2
 - Improved public distribution and public update links. Public stable image publishing now checks the tagged source, container layers and fresh activation lock before release.
 - Centralized downloads and support under CrashPad Releases.

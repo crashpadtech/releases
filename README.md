@@ -28,4 +28,4 @@ Only validated static JSON under `public/v1/` is served. The schema is `product`
 
 The metadata source lives under `public/v1/`. Validate it with `node deploy.mjs --check`. The Cloudflare Worker `crashpad-updates` must deploy only the approved static assets under `public/`, not the repository root. Build environment credentials must remain in Cloudflare; the feed's product-repository publishing credentials must stay in GitHub Actions secrets. See [feed deployment](FEED.md).
 
-**Migration:** the previous feed repository and deployed endpoint remain in service until the new repository is connected and both publishing workflows are successfully tested. The public version API contract and DNS name are unchanged.
+**Release delivery:** Product CI publishes verified versions to this repository. Cloudflare Workers Builds watches `public/**` and `deploy.mjs`, and the live feed workflow checks the public HTTPS endpoints after each metadata change. Product-specific feeds are the source of truth.

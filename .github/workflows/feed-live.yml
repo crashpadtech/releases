@@ -1,0 +1,57 @@
+name: Verify live CrashPad version feed
+on:
+  push:
+    branches: [main]
+    paths: ['public/v1/**', 'deploy.mjs', '.github/workflows/feed-live.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: live-version-feed
+  cancel-in-progress: true
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare production HTTPS feed with repository metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, json, pathlib, re, time, urllib.request
+          expected = {p.stem: json.loads(p.read_text()) for p in pathlib.Path("public/v1").glob("*.json")}
+          assert expected and {"events", "licensing"}.issubset(expected)
+          def version(v):
+              if not isinstance(v, str) or not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", v):
+                  raise ValueError("Invalid version")
+              return tuple(map(int, v.split(".")))
+          for attempt in range(30):
+              try:
+                  for product, wanted in sorted(expected.items()):
+                      url = f"https://updates.crashpad.tech/v1/{product}.json"
+                      req = urllib.request.Request(url, headers={"User-Agent": "CrashPadReleaseVerifier/1.0", "Accept": "application/json", "Cache-Control": "no-cache"})
+                      with urllib.request.urlopen(req, timeout=10) as resp:
+                          if resp.status != 200 or resp.geturl() != url:
+                              raise ValueError(f"{product}: unexpected response or redirect")
+                          actual = json.loads(resp.read(2049))
+                      if set(actual) != {"product", "version", "releasedAt"} or actual["product"] != product:
+                          raise ValueError(f"{product}: unexpected schema")
+                      live, target = version(actual["version"]), version(wanted["version"])
+                      datetime.datetime.fromisoformat(actual["releasedAt"].replace("Z", "+00:00"))
+                      if live < target or (live == target and actual["releasedAt"] != wanted["releasedAt"]):
+                          raise ValueError(f"{product}: deployed metadata has not caught up")
+                      print(f"PASS: {product} {actual['version']} from the public HTTPS endpoint", flush=True)
+              except (OSError, ValueError, KeyError, TypeError) as exc:
+                  print(f"Deployment not verified yet ({type(exc).__name__}); attempt {attempt+1}/30", flush=True)
+                  if attempt == 29:
+                      raise SystemExit("Live version feed did not match the repository within the verification window")
+                  time.sleep(10)
+              else:
+                  break
+          PY
