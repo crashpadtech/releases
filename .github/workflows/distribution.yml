@@ -85,9 +85,9 @@ jobs:
           if [[ "$VERSION" == 4.4.1 ]]; then
             if gh release view v4.4.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
           fi
-          if [[ "$VERSION" == 4.4.2 ]]; then
-            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v4.4.2" >/dev/null 2>&1; then
-              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v4.4.2 -f sha="$GITHUB_SHA" >/dev/null
+          if [[ "$VERSION" == 4.4.2 || "$VERSION" == 4.4.3 ]]; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" >/dev/null
             fi
           fi
           if gh release view "events-v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -99,4 +99,4 @@ jobs:
             printf 'Image: `ghcr.io/crashpadtech/crashpad-events:%s`\n\nDigest: `%s`\n\n' "$VERSION" "$DIGEST"
             echo 'See the [installation guide](https://github.com/crashpadtech/releases/tree/main/events#installation), [release notes](https://github.com/crashpadtech/releases/blob/main/events/CHANGELOG.md) and [product site](https://events.crashpad.tech).'
           } > "$RUNNER_TEMP/public-release.md"
-          gh release create "events-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CrashPad Events v$VERSION" --notes-file "$RUNNER_TEMP/public-release.md" --latest=false
+          gh release create "events-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CrashPad Events v$VERSION" --notes-file "$RUNNER_TEMP/public-release.md" --latest

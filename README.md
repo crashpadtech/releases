@@ -20,7 +20,7 @@ The shared, unauthenticated version API retains its existing stable URLs:
 - https://updates.crashpad.tech/v1/events.json
 - https://updates.crashpad.tech/v1/licensing.json
 
-Only validated static JSON under `public/v1/` is served. The schema is `product`, `version` and `releasedAt`. No activation data, private credentials or application code are exposed by the feed. Product folders provide release documentation; official public release tags use `<product>-v<major>.<minor>.<patch>`. Legacy Events release tags are preserved for compatibility.
+Only validated static JSON under `public/v1/` is served. The schema is `product`, `version` and `releasedAt`. No activation data, private credentials or application code are exposed by the feed. Product folders provide release documentation; official public release tags use `<product>-v<major>.<minor>.<patch>`. Legacy Events release tags are preserved for compatibility. The GitHub repository's global Latest badge refers to the most recently published public product release; always use the product-specific feed or numbered image tag to determine the current version of an individual product.
 
 ## Maintainers
 
