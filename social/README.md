@@ -16,10 +16,10 @@ chmod 600 .env
 docker network inspect proxy >/dev/null 2>&1 || docker network create proxy
 docker compose pull
 docker compose up -d --wait
-curl -fsS http://127.0.0.1:8789/api/health
+docker compose ps  # Social should be healthy with no published port
 ```
 
-Use HTTPS and direct Nginx Proxy Manager to crashpad-social:8080 on the shared network, preserving Host. Host port 8789 binds to loopback by default. Set COOKIE_SECURE=false only for isolated local HTTP tests. Allow up to 64 MB uploads and 2 GiB for encrypted restores. Use a fresh volume, separate from Events. Keep one replica and a stable stack name. Do not mount Docker control sockets.
+Use HTTPS and direct Nginx Proxy Manager to crashpad-social:8080 on the shared network, preserving Host. Attach the reverse proxy or Cloudflare Tunnel container to the same external network. Use http://crashpad-social:8080/api/health to test from that network, adjusting the alias and internal port if overridden. No host port is published. Set COOKIE_SECURE=false only for isolated local HTTP tests. Allow up to 64 MB uploads and 2 GiB for encrypted restores. Use a fresh volume, separate from Events. Keep one replica and a stable stack name. Do not mount Docker control sockets.
 
 Sign in as admin. Review the terms and privacy policy, enter your installation origin and email and activate a license or verify an eligible 15-day trial. The standard validation interval is one hour with up to seven days offline, bounded by entitlement expiry. Release the old installation before moving. Optional Cloudflare Access requires both CF variables and a matching staff account.
 

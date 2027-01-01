@@ -31,7 +31,7 @@ jobs:
           unset GH_TOKEN GITHUB_TOKEN
           export DOCKER_CONFIG="$(mktemp -d)"
           export IMAGE=ghcr.io/crashpadtech/crashpad-social:latest
-          export CONTAINER_NAME=social-public-smoke HOST_BIND_IP=127.0.0.1 HOST_PORT=18081 CONTAINER_PORT=18082 NPM_NETWORK=social-public-smoke PROXY_ALIAS=social-public-smoke
+          export CONTAINER_NAME=social-public-smoke CONTAINER_PORT=18082 NPM_NETWORK=social-public-smoke PROXY_ALIAS=social-network-test
           export COOKIE_SECURE=false
           export ADMIN_PASSWORD="$(openssl rand -hex 24)" SESSION_SECRET="$(openssl rand -hex 32)" BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           trap 'docker compose -p social-public-smoke down -v; docker network rm "$NPM_NETWORK"; rm -rf "$DOCKER_CONFIG" "$RUNNER_TEMP/social-cookie"' EXIT
@@ -45,22 +45,27 @@ jobs:
           [[ "$(docker image inspect -f '{{.Id}}' "$IMAGE")" == "$(docker image inspect -f '{{.Id}}' "ghcr.io/crashpadtech/crashpad-social:$version")" ]]
           digest="$(docker image inspect -f '{{index .RepoDigests 0}}' "ghcr.io/crashpadtech/crashpad-social:$version")"
           docker compose -p social-public-smoke up -d --no-build --pull never --wait --wait-timeout 90
-          base=http://127.0.0.1:18081
-          curl -fsS "$base/api/health" | jq -e --arg v "$version" '.ok and .version==$v' >/dev/null
-          curl -fsS "$base/" >/dev/null
+          [[ -z "$(docker port "$CONTAINER_NAME")" ]]
+          base="http://$PROXY_ALIAS:$CONTAINER_PORT"
+          mkdir -m 700 "$RUNNER_TEMP/social-cookie"
+          network_curl() {
+            docker run --rm -i --network "$NPM_NETWORK" --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/social-cookie:/cookies" curlimages/curl:8.12.1 "$@"
+          }
+          network_curl -fsS "$base/api/health" | jq -e --arg v "$version" '.ok and .version==$v' >/dev/null
+          network_curl -fsS "$base/" >/dev/null
           for route in /api/users /api/backup/status; do
-            [[ "$(curl -s -o /dev/null -w '%{http_code}' "$base$route")" == 423 ]]
+            [[ "$(network_curl -s -o /dev/null -w '%{http_code}' "$base$route")" == 423 ]]
           done
           login() {
-            jq -cn --arg p "$ADMIN_PASSWORD" '{username:"admin",password:$p}' | curl -fsS -c "$RUNNER_TEMP/social-cookie" -H 'Content-Type: application/json' --data-binary @- "$base/api/login" >/dev/null
-            curl -fsS -b "$RUNNER_TEMP/social-cookie" "$base/api/state" | jq -er 'select(.role=="admin" and .license.allowed==false) | .license.installId'
+            jq -cn --arg p "$ADMIN_PASSWORD" '{username:"admin",password:$p}' | network_curl -fsS -c /cookies/session -H 'Content-Type: application/json' --data-binary @- "$base/api/login" >/dev/null
+            network_curl -fsS -b /cookies/session "$base/api/state" | jq -er 'select(.role=="admin" and .license.allowed==false) | .license.installId'
           }
           identity="$(login)"
           test -n "$identity"
           docker compose -p social-public-smoke up -d --force-recreate --no-build --pull never --wait --wait-timeout 90
           [[ "$(login)" == "$identity" ]]
           [[ "$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER_NAME")" == healthy ]]
-          echo "PASS: anonymous latest and numbered pull, fresh install, health, login, mandatory activation lock, custom ports, and installation identity saved across recreation."
+          echo "PASS: anonymous latest and numbered pull, fresh install, health, login, mandatory activation lock, network alias with no host port, and installation identity saved across recreation."
           printf 'version=%s\ndigest=%s\n' "$version" "$digest" >> "$GITHUB_OUTPUT"
   release:
     needs: install
