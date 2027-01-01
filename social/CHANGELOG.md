@@ -1,5 +1,12 @@
 # CrashPad Social
 
+## [0.2.1] - 2027-01-01
+
+- Separate license activation and verified trials. Show perpetual entitlement and offline lease dates independently.
+- Add a persistent Getting started checklist and an Administration section with organization settings, staff, backups, system health, license and activity log.
+- Verify the latest local encrypted backup by restoring into disposable storage without changing the active database. Allow enough free space for a copy plus unpacked data.
+- Upgrade in place with the existing volume and existing backup key. Do not rotate the key during upgrade.
+
 ## [0.2.0] - 2027-01-01
 
 First licensed self-hosted release. Includes a publishing calendar, per-channel captions, configurable direct publishing for Facebook Pages, Instagram JPEG posts, YouTube videos and optional paid X text posts, and assisted WhatsApp and TikTok sharing. Includes signed licensing, role-based accounts, branding, backup and recovery, and optional update checks.
