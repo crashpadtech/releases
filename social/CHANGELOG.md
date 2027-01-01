@@ -1,5 +1,11 @@
 # CrashPad Social
 
+## [0.3.0] - 2027-01-01
+
+- Configure publishing accounts from Channels with instructions for six platforms.
+- Verify an S3 snapshot without replacing the live workspace.
+- Apply the CrashPad Social lockup, Inter font, jade palette and standard footer.
+
 ## [0.2.1] - 2027-01-01
 
 - Separate license activation and verified trials. Show perpetual entitlement and offline lease dates independently.

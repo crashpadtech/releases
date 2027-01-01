@@ -14,15 +14,6 @@ services:
       BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:?Set BACKUP_ENCRYPTION_KEY}
       TZ: ${TZ:-UTC}
       PUBLIC_URL: ${PUBLIC_URL:-}
-      GRAPH_VERSION: ${GRAPH_VERSION:-}
-      PAGE_ID: ${PAGE_ID:-}
-      PAGE_TOKEN: ${PAGE_TOKEN:-}
-      IG_ID: ${IG_ID:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
-      X_USER_TOKEN: ${X_USER_TOKEN:-}
-      ENABLE_PAID_X: ${ENABLE_PAID_X:-}
     volumes:
       - social-data:/data
     expose:

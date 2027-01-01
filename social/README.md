@@ -29,17 +29,22 @@ Start with blank provider settings and a test post. Unconfigured destinations cr
 
 
 
-Use test accounts before production. Credentials are server-side environment variables. The Channels screen checks configuration only. Provision and rotate credentials externally. Restart after changes. No live tokens ship with this app.
+Open **Channels** as an administrator. Expand each setup guide and enter credentials in **Publishing accounts**. Use test accounts first. The configured badge is not an API access test. Select automatic publishing separately on each post.
 
-- Facebook Page text or photo and Instagram professional JPEG via Facebook Login require GRAPH_VERSION (including v), PAGE_TOKEN with the appropriate publishing permissions, and PAGE_ID and/or IG_ID. Set PUBLIC_URL to the HTTPS origin without trailing slash for photos. Meta must reach /media/ without login. Anonymous access is limited to random URLs during active Meta delivery. Avoid confidential content.
-- YouTube MP4 requires GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a refresh token in GOOGLE_REFRESH_TOKEN with youtube.upload permission. The first line becomes the title. The app requests public visibility. Confirm channel audience settings and required disclosures before enabling. Use assisted sharing for videos needing additional metadata.
-- X text requires a user-context write token X_USER_TOKEN and ENABLE_PAID_X=true. API costs may apply. No app-level budget cap. Leave off for assisted sharing.
+- **Facebook and Instagram** share a Page token. In Meta settings enter a supported Graph version, Page token and the Facebook Page ID or linked Instagram professional ID. Use both IDs for both services. Set PUBLIC_URL to a reachable HTTPS origin for images. Facebook supports text, JPEG and PNG. Instagram requires JPEG.
+- **YouTube** requires a Google OAuth client ID, client secret and offline refresh token authorized for youtube.upload. MP4 uploads request public visibility and use the first caption line as the title.
+- **X** requires a user access token with write permission and explicit opt-in to potential API charges. Text only.
 - WhatsApp and TikTok use assisted sharing. Unsupported formats also use assisted sharing. There is no browser automation.
 
 
 
 
+Credentials are encrypted in the data volume and excluded from snapshots. Store a separate secure copy. On upgrade, enter and verify account settings before removing old environment variables. Disconnect clears a saved group and overrides legacy settings. Finish automatic deliveries before changing accounts.
+
 ## Administration and updates
+
+In Backup & Restore, configure a dedicated S3 prefix and test the connection. Create a remote backup, list remote snapshots, select the archive and choose **Verify isolated S3 restore**. Refresh status to confirm the database and media passed. This leaves live data unchanged.
+
 
 After activation, open Getting started. Save Organization settings, review Channels, create a draft, and complete the health review. Optional tasks can be skipped and reopened later.
 
