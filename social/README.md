@@ -1,0 +1,48 @@
+# CrashPad Social
+
+Licensed, self-hosted social publishing for a single organization per installation. Linux amd64, one container, SQLite and uploads in a persistent volume. Public Docker pulls require no GitHub login. The application requires activation.
+
+## Installation
+
+Install Docker with Compose v2. For Portainer, create a stack named crashpad-social, paste [compose.yaml](compose.yaml), and load [the environment template](.env.example) into the stack variables. Use the existing external Nginx Proxy Manager network in NPM_NETWORK. Set ADMIN_PASSWORD to a unique passphrase of at least nine characters. Generate SESSION_SECRET with `openssl rand -hex 32` and BACKUP_ENCRYPTION_KEY with `openssl rand -base64 32`. Keep a secure copy of the backup key. Never post these values in support requests.
+
+For command-line setup in an empty folder:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/crashpadtech/releases/main/social/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/crashpadtech/releases/main/social/.env.example -o .env
+chmod 600 .env
+# Edit .env and supply the three unique values before starting.
+docker network inspect proxy >/dev/null 2>&1 || docker network create proxy
+docker compose pull
+docker compose up -d --wait
+curl -fsS http://127.0.0.1:8789/api/health
+```
+
+Use HTTPS and direct Nginx Proxy Manager to crashpad-social:8080 on the shared network, preserving Host. Host port 8789 binds to loopback by default. Set COOKIE_SECURE=false only for isolated local HTTP tests. Allow up to 64 MB uploads and 2 GiB for encrypted restores. Use a fresh volume, separate from Events. Keep one replica and a stable stack name. Do not mount Docker control sockets.
+
+Sign in as admin. Review the terms and privacy policy, enter your installation origin and email and activate a license or verify an eligible 15-day trial. The standard validation interval is one hour with up to seven days offline, bounded by entitlement expiry. Release the old installation before moving. Optional Cloudflare Access requires both CF variables and a matching staff account.
+
+## Publishing
+
+Start with blank provider settings and a test post. Unconfigured destinations create manual tasks at the scheduled time. Check Action required in the planner. Automatic delivery needs explicit selection per post. Use isolated test accounts first. Posts overdue while the server was off may run at startup.
+
+
+
+Use test accounts before production. Credentials are server-side environment variables. The Channels screen checks configuration only. Provision and rotate credentials externally. Restart after changes. No live tokens ship with this app.
+
+- Facebook Page text or photo and Instagram professional JPEG via Facebook Login require GRAPH_VERSION (including v), PAGE_TOKEN with the appropriate publishing permissions, and PAGE_ID and/or IG_ID. Set PUBLIC_URL to the HTTPS origin without trailing slash for photos. Meta must reach /media/ without login. Anonymous access is limited to random URLs during active Meta delivery. Avoid confidential content.
+- YouTube MP4 requires GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a refresh token in GOOGLE_REFRESH_TOKEN with youtube.upload permission. The first line becomes the title. The app requests public visibility. Confirm channel audience settings and required disclosures before enabling. Use assisted sharing for videos needing additional metadata.
+- X text requires a user-context write token X_USER_TOKEN and ENABLE_PAID_X=true. API costs may apply. No app-level budget cap. Leave off for assisted sharing.
+- WhatsApp and TikTok use assisted sharing. Unsupported formats also use assisted sharing. There is no browser automation.
+
+
+
+
+## Administration and updates
+
+Use Branding to customize identity and colors. Create individual accounts under Users. Editors prepare drafts, publishers manage delivery, viewers read posts and administrators manage the installation. System shows activity, health and optional daily version checks. Check [release notes](CHANGELOG.md) before pulling an update. For a fixed tag, set IMAGE=ghcr.io/crashpadtech/crashpad-social:0.2.0.
+
+Before upgrades, download an encrypted snapshot in Backups. Configure and test a dedicated S3 bucket prefix before enabling remote schedules. Snapshot size is limited to 2 GiB. Keep a separate protected copy of the stopped volume and environment. Snapshots exclude installation identity, licensing state and deployment secrets. Restore invalidates active sessions and holds queued deliveries for manual review. Check channel history before retrying. For offline recovery stop the application and run `docker compose run --rm crashpad-social python -m backup_service --help`.
+
+Pull and recreate with the same stack and volume. Verify /api/health, sign-in and scheduler. Roll back by setting the previous image digest and restoring the compatible backup if needed. Never remove the production volume during an upgrade.

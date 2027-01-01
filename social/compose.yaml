@@ -1,0 +1,49 @@
+services:
+  crashpad-social:
+    container_name: ${CONTAINER_NAME:-crashpad-social}
+    image: ${IMAGE:-ghcr.io/crashpadtech/crashpad-social:latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      CONTAINER_PORT: ${CONTAINER_PORT:-8080}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
+      CF_ACCESS_AUDIENCE: ${CF_ACCESS_AUDIENCE:-}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:?Set BACKUP_ENCRYPTION_KEY}
+      TZ: ${TZ:-UTC}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      GRAPH_VERSION: ${GRAPH_VERSION:-}
+      PAGE_ID: ${PAGE_ID:-}
+      PAGE_TOKEN: ${PAGE_TOKEN:-}
+      IG_ID: ${IG_ID:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
+      X_USER_TOKEN: ${X_USER_TOKEN:-}
+      ENABLE_PAID_X: ${ENABLE_PAID_X:-}
+    volumes:
+      - social-data:/data
+    expose:
+      - "${CONTAINER_PORT:-8080}"
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:${HOST_PORT:-8789}:${CONTAINER_PORT:-8080}"
+    networks:
+      proxy:
+        aliases:
+          - ${PROXY_ALIAS:-crashpad-social}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+networks:
+  proxy:
+    name: ${NPM_NETWORK:-proxy}
+    external: true
+volumes:
+  social-data:
+
