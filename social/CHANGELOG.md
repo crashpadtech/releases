@@ -1,5 +1,9 @@
 # CrashPad Social
 
+## [0.3.1] - 2027-01-01
+
+- Use a 300px Social lockup for desktop headers and the compact CP monogram on small screens.
+
 ## [0.3.0] - 2027-01-01
 
 - Configure publishing accounts from Channels with instructions for six platforms.
