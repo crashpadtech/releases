@@ -1,5 +1,18 @@
 # CrashPad Events public release notes
 
+## 4.6.2
+- Match the compact CrashPad Licensing header on staff, login and activation screens; retain the existing guest header.
+- Use the approved CrashPad Events name, logo and favicon as fresh-install organization defaults while preserving saved branding.
+
+## 4.6.1
+- Correct copyright/version spacing in application footers.
+
+## 4.6.0
+- Add a guided getting-started checklist and clearer installation, activation and connection-state messages.
+
+## 4.5.0
+- Include Terms & Conditions and Privacy Policy in the activation and support workflow.
+
 ## 4.4.3
 - Product website and System Health links now point to CrashPad Releases and product-prefixed release tags.
 - Verified licensed Docker distribution and centralized product version metadata.

@@ -101,3 +101,5 @@ To migrate an existing privately distributed Events deployment to the public ima
 ## Support
 
 Use [GitHub Issues](https://github.com/crashpadtech/releases/issues) for non-sensitive bugs and feature requests. Include the app version, symptoms, reproduction steps and redacted logs. For support, licensing, privacy, or security questions, contact [support@crashpad.tech](mailto:support@crashpad.tech). Do not post license keys, personal data, secrets, private hostnames or unredacted backups publicly. See [SECURITY.md](../SECURITY.md) for security reports.
+
+New installations use the approved CrashPad Events product name, logo and favicon as editable organization defaults. The compact 72px desktop / 62px mobile application header applies to login and staff/admin pages only; the guest-facing event header keeps its established layout and organization/event branding. Existing configured organization settings are preserved.
