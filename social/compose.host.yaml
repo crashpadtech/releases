@@ -1,0 +1,6 @@
+# Optional host publishing override for the proxy-network production Compose stack.
+# Default production deployment does not expose a host port.
+services:
+  crashpad-social:
+    ports:
+      - "${HOST_BIND_IP:-0.0.0.0}:${HOST_PORT:-8080}:${CONTAINER_PORT:-8080}"
