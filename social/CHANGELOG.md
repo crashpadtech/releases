@@ -1,5 +1,11 @@
 # CrashPad Social
 
+## [0.3.2] - 2027-01-01
+
+- Organize backups into five Events-style cards with a separate confirmation dialog for live restore.
+- Test the S3 connection before enabling a new or changed schedule. Existing enabled schedules remain intact.
+- Add a two-line product footer, navigation icons and account identity.
+
 ## [0.3.1] - 2027-01-01
 
 - Use a 300px Social lockup for desktop headers and the compact CP monogram on small screens.
