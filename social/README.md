@@ -19,7 +19,25 @@ docker compose up -d --wait
 docker compose ps  # Social should be healthy with no published port
 ```
 
-Use HTTPS and direct Nginx Proxy Manager to crashpad-social:8080 on the shared network, preserving Host. Attach the reverse proxy or Cloudflare Tunnel container to the same external network. Use http://crashpad-social:8080/api/health to test from that network, adjusting the alias and internal port if overridden. No host port is published. Set COOKIE_SECURE=false only for isolated local HTTP tests. Allow up to 64 MB uploads and 2 GiB for encrypted restores. Use a fresh volume, separate from Events. Keep one replica and a stable stack name. Do not mount Docker control sockets.
+Use HTTPS and direct Nginx Proxy Manager to crashpad-social:8080 on the shared network, preserving Host. Attach the reverse proxy or Cloudflare Tunnel container to the same external network. Use http://crashpad-social:8080/api/health to test from that network, adjusting the alias and internal port if overridden. No host port is published by default. Set COOKIE_SECURE=false only for isolated local HTTP tests. Allow up to 64 MB uploads and 2 GiB for encrypted restores. Use a fresh volume, separate from Events. Keep one replica and a stable stack name. Do not mount Docker control sockets.
+
+### Optional host port
+
+The default is reverse-proxy-only. If you need a direct host port, download [compose.host.yaml](compose.host.yaml) alongside the main stack, set HOST_BIND_IP and HOST_PORT in .env, then use:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/crashpadtech/releases/main/social/compose.host.yaml
+docker compose -f compose.yaml -f compose.host.yaml up -d --wait
+```
+
+For Portainer, add a ports mapping to the service in the main stack instead:
+
+```yaml
+    ports:
+      - "${HOST_BIND_IP:-0.0.0.0}:${HOST_PORT:-8080}:${CONTAINER_PORT:-8080}"
+```
+
+Choose a free host port. Bind to loopback for a local reverse proxy or use a host firewall if binding to all interfaces. Keep secure cookies and HTTPS for production.
 
 Sign in as admin. Review the terms and privacy policy, enter your installation origin and email and activate a license or verify an eligible 15-day trial. The standard validation interval is one hour with up to seven days offline, bounded by entitlement expiry. Release the old installation before moving. Optional Cloudflare Access requires both CF variables and a matching staff account.
 
@@ -46,12 +64,12 @@ Credentials are encrypted in the data volume and excluded from snapshots. Store 
 In Backup & Restore, configure a dedicated S3 prefix and test the connection. Create a remote backup, list remote snapshots, select the archive and choose **Verify isolated S3 restore**. Refresh status to confirm the database and media passed. This leaves live data unchanged.
 
 
-After activation, open Getting started. Save Organization settings, review Channels, create a draft, and complete the health review. Optional tasks can be skipped and reopened later.
+After activation, open Getting started. Save Organization settings, review Channels, create a draft, and complete the health review. Optional tasks can be skipped and reopened later. Starting in v0.4.0, first-run guidance is persisted, license-related lock screens are distinct from connection failures, and health alerts can be seen across the authenticated administrator workspace.
 
-Under Administration, Staff accounts controls access. Editors prepare drafts, publishers manage delivery, viewers read posts and administrators manage the installation. System health shows database, disk, scheduler, license, backup and update status. License shows the entitlement expiration separately from the renewable offline allowance. Activity log lists recent operations. Check [release notes](CHANGELOG.md) before upgrading. For a fixed tag, set IMAGE=ghcr.io/crashpadtech/crashpad-social:0.2.1.
+Under Administration, Staff accounts controls access. Editors prepare drafts, publishers manage delivery, viewers read posts and administrators manage the installation. System health shows database, disk, scheduler, license, backup and update status. License shows the entitlement expiration separately from the renewable offline allowance. Activity log lists recent operations. Check [release notes](CHANGELOG.md) before upgrading. For a fixed tag, set IMAGE=ghcr.io/crashpadtech/crashpad-social:<published-version> using a version listed in the releases.
 
 Before upgrades, download an encrypted snapshot in Backup & Restore. Select Verify isolated restore to decrypt and restore the latest local snapshot in a temporary directory. This checks SQLite integrity and referenced media without swapping live data. Keep enough disk space for the archive, decrypted copy and extracted files.
 
-Use a separate random 32-byte backup key for each installation. If changing it, preserve the previous key and existing archives securely, record which key each archive needs, and reconfigure encrypted S3 settings. Create and verify a new snapshot immediately. Configure and test a dedicated S3 bucket prefix before enabling remote schedules. Snapshot size is limited to 2 GiB. Keep a separate protected copy of the stopped volume and environment. Snapshots exclude installation identity, licensing state and deployment secrets. Restore invalidates active sessions and holds queued deliveries for manual review. Check channel history before retrying. For offline recovery stop the application and run `docker compose run --rm crashpad-social python -m backup_service --help`.
+Use a separate random 32-byte backup key for each installation. If changing it, preserve the previous key and existing archives securely, record which key each archive needs, and reconfigure encrypted S3 settings. Create and verify a new snapshot immediately. Configure and test a dedicated S3 bucket prefix before enabling remote schedules. Snapshot size is limited to 2 GiB. Starting in v0.4.0, new archives use a CrashPad Social-specific filename and authenticated manifest marker, while earlier Social archives remain recoverable with the original key. Older shared-name archives are never removed by managed retention in v0.4.0 or later. Always use a dedicated folder for each installation. Keep a separate protected copy of the stopped volume and environment. Snapshots exclude installation identity, licensing state and deployment secrets. Restore invalidates active sessions and holds queued deliveries for manual review. Check channel history before retrying. For offline recovery stop the application and run `docker compose run --rm crashpad-social python -m backup_service --help`.
 
 Pull and recreate with the same stack and volume. Verify /api/health, sign-in and scheduler. Roll back by setting the previous image digest and restoring the compatible backup if needed. Never remove the production volume during an upgrade.
