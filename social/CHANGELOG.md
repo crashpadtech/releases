@@ -1,5 +1,13 @@
 # CrashPad Social
 
+## [0.4.0] - 2027-01-01
+
+- Align the administration interface, compact mobile navigation, product footer and installation-status screens with the CrashPad master design.
+- Persist onboarding on first entry, separate completed and skipped steps, validate health-review acknowledgment and finish setup explicitly.
+- Expand System health with publishing counts, disk usage, license status, scheduler health, global warning banners and automatic refresh.
+- Namespace new backups with CrashPad Social filenames, authenticated manifest product markers and S3 metadata; preserve recovery from older archives but never automatically delete shared-name legacy backups.
+- Keep proxy-only public deployment as the default and document optional configurable host-port mapping. Preserve existing volumes, backup keys and licensing state.
+
 ## [0.3.2] - 2027-01-01
 
 - Organize backups into five Events-style cards with a separate confirmation dialog for live restore.
