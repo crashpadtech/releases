@@ -1,5 +1,9 @@
 # CrashPad Social
 
+## [0.4.1] - 2027-01-01
+
+- Adopt Licensing’s compact header standard: 72px desktop and 62px mobile, with a proportional 208px desktop lockup and responsive full product lockup on mobile. Preserve organization branding and keep sign-out accessible at narrow widths.
+
 ## [0.4.0] - 2027-01-01
 
 - Align the administration interface, compact mobile navigation, product footer and installation-status screens with the CrashPad master design.
